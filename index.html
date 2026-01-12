@@ -1,0 +1,1619 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Fish Frenzy</title>
+    
+    <!-- SEO & Metadata -->
+    <meta name="description" content="Play Fish Frenzy, an intense underwater arcade survival game. Eat smaller fish to grow, dodge deadly sharks, and rule the ocean. Created by Chris Pirillo.">
+    <meta name="keywords" content="Fish Frenzy, arcade game, survival game, eat fish game, HTML5 game, browser game, Chris Pirillo, casual game, underwater game">
+    <meta name="author" content="Chris Pirillo">
+    <link rel="canonical" href="https://pirillo.com/arcade/fish-frenzy.html">
+    
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://pirillo.com/arcade/fish-frenzy.html">
+    <meta property="og:title" content="Fish Frenzy">
+    <meta property="og:description" content="Eat the fish smaller than you (as you continue to grow). Dodge the SHARKS. Play Fish Frenzy now!">
+    <meta property="og:image" content="https://pirillo.com/arcade/images/fish-frenzy.png">
+
+    <!-- Twitter -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:url" content="https://pirillo.com/arcade/fish-frenzy.html">
+    <meta name="twitter:title" content="Fish Frenzy">
+    <meta name="twitter:description" content="Eat the small ones. Dodge the SHARKS. Survive the frenzy!">
+    <meta name="twitter:image" content="https://pirillo.com/arcade/images/fish-frenzy.png">
+    <meta name="twitter:creator" content="@ChrisPirillo">
+
+    <!-- JSON-LD Structured Data -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "VideoGame",
+      "name": "Fish Frenzy",
+      "url": "https://pirillo.com/arcade/fish-frenzy.html",
+      "author": {
+        "@type": "Person",
+        "name": "Chris Pirillo",
+        "url": "https://pirillo.com",
+        "sameAs": ["https://x.com/ChrisPirillo"]
+      },
+      "description": "An arcade survival game where players control a fish that must eat smaller fish to grow while avoiding sharks.",
+      "image": "https://pirillo.com/arcade/images/fish-frenzy.png",
+      "genre": ["Arcade", "Survival", "Action"],
+      "inLanguage": "en",
+      "operatingSystem": "Any"
+    }
+    </script>
+
+    <!-- Resource Hints & Font Optimization -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    
+    <!-- Preload Fonts to minimize FOIT/FOUT -->
+    <link rel="preload" href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;700&display=swap" as="style">
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS (Keep in head as requested) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Google Analytics -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-1CQ4D3VQ3L"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+      gtag('config', 'G-1CQ4D3VQ3L');
+    </script>
+
+    <style>
+        /* Critical CSS optimizations */
+        body {
+            font-family: 'Nunito', sans-serif;
+            overflow: hidden;
+            background: linear-gradient(180deg, #006994 0%, #003366 100%);
+            touch-action: none; 
+            margin: 0;
+            padding: 0;
+            width: 100vw;
+            height: 100vh;
+        }
+
+        h1, h2, h3, .game-font {
+            font-family: 'Fredoka One', cursive;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            cursor: none; /* Hide cursor for immersion */
+        }
+
+        .ui-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 20px;
+        }
+
+        .interactive-layer {
+            pointer-events: auto;
+            cursor: default; /* Show cursor on UI elements */
+        }
+
+        #bubble-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            pointer-events: none;
+            overflow: hidden;
+        }
+
+        .bubble {
+            position: absolute;
+            bottom: -50px;
+            background-color: rgba(255, 255, 255, 0.1);
+            border-radius: 50%;
+            animation: rise 10s infinite ease-in;
+            box-shadow: inset 2px 2px 5px rgba(255,255,255,0.3);
+            will-change: transform; /* Performance hint */
+        }
+
+        @keyframes rise {
+            0% { bottom: -50px; transform: translateX(0); }
+            50% { transform: translateX(100px); }
+            100% { bottom: 120%; transform: translateX(-50px); }
+        }
+
+        @keyframes pulse-red {
+            0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255, 82, 82, 0.7); }
+            70% { transform: scale(1.05); box-shadow: 0 0 0 10px rgba(255, 82, 82, 0); }
+            100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255, 82, 82, 0); }
+        }
+
+        .pulse-btn:hover {
+            animation: pulse-red 2s infinite;
+        }
+
+        #game-over-screen, #start-screen {
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px); /* Safari support */
+            transition: opacity 0.3s;
+        }
+
+        .hidden {
+            opacity: 0;
+            pointer-events: none;
+            visibility: hidden; /* Accessibility improvement */
+        }
+
+        .visible {
+            opacity: 1;
+            pointer-events: auto;
+            visibility: visible;
+        }
+
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.6);
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.2);
+        }
+    </style>
+</head>
+<body class="w-screen h-screen relative">
+
+    <!-- Bubbles Background -->
+    <div id="bubble-container" aria-hidden="true"></div>
+
+    <!-- Game Canvas -->
+    <canvas id="gameCanvas" aria-label="Fish Frenzy Game Area"></canvas>
+
+    <!-- UI Overlay -->
+    <main class="ui-layer">
+        <header class="flex justify-between items-start w-full max-w-4xl mx-auto">
+            <div class="glass-panel rounded-2xl px-6 py-3 shadow-lg border-l-4 border-blue-500 transform skew-x-[-10deg]">
+                <div class="transform skew-x-[10deg]">
+                    <div class="text-xs text-blue-600 font-bold uppercase tracking-wider">Score</div>
+                    <div id="scoreDisplay" class="text-3xl game-font text-blue-900">0</div>
+                </div>
+            </div>
+            
+            <div class="glass-panel rounded-2xl px-6 py-3 shadow-lg border-l-4 border-yellow-500 transform skew-x-[10deg]">
+                <div class="transform skew-x-[-10deg]">
+                    <div class="text-xs text-yellow-600 font-bold uppercase tracking-wider">Growth</div>
+                    <div class="w-32 h-4 bg-gray-200 rounded-full mt-1 overflow-hidden relative shadow-inner" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100">
+                        <div id="growthBar" class="h-full bg-gradient-to-r from-yellow-300 to-yellow-500 transition-all duration-300 w-0"></div>
+                    </div>
+                </div>
+            </div>
+        </header>
+    </main>
+
+    <!-- Start Screen -->
+    <section id="start-screen" class="ui-layer visible interactive-layer z-50 flex items-center justify-center" aria-labelledby="game-title">
+        <div class="glass-panel rounded-3xl p-10 max-w-md w-full text-center shadow-2xl transform transition-transform hover:scale-105 duration-300 border-2 border-white/50">
+            <h1 id="game-title" class="text-6xl text-transparent bg-clip-text bg-gradient-to-b from-blue-500 to-blue-800 mb-4 drop-shadow-sm game-font">Fish Frenzy</h1>
+            <p class="text-gray-700 mb-8 text-xl font-medium">Eat smaller fish.<br>Avoid bigger fish.<br>Continue to grow.<br>Dodge the <span class="text-red-600 font-extrabold">SHARKS</span>.</p>
+            <button onclick="startGame()" class="game-font bg-gradient-to-b from-blue-400 to-blue-600 hover:from-blue-500 hover:to-blue-700 text-white text-3xl py-4 px-16 rounded-full shadow-lg transform transition hover:-translate-y-1 active:translate-y-0 w-full tracking-wider border-b-4 border-blue-800" aria-label="Start Game">
+                SWIM!
+            </button>
+        </div>
+    </section>
+
+    <!-- Game Over Screen -->
+    <section id="game-over-screen" class="ui-layer hidden interactive-layer z-50 flex items-center justify-center" aria-labelledby="game-over-title">
+        <div class="glass-panel rounded-3xl p-10 max-w-md w-full text-center shadow-2xl border-4 border-red-100">
+            <h2 id="game-over-title" class="text-6xl text-red-500 mb-2 game-font drop-shadow-md">CHOMP!</h2>
+            <p class="text-gray-600 mb-6 text-lg font-bold">There's always a bigger fish.</p>
+            <div class="text-3xl mb-8 game-font text-blue-900">Score: <span id="finalScore">0</span></div>
+            <button onclick="resetGame()" class="game-font bg-gradient-to-b from-red-400 to-red-600 hover:from-red-500 hover:to-red-700 pulse-btn text-white text-2xl py-3 px-10 rounded-full shadow-lg w-full border-b-4 border-red-800" aria-label="Try Again">
+                TRY AGAIN
+            </button>
+        </div>
+    </section>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        let animationId;
+        let score = 0;
+        let isGameOver = false;
+        let isPaused = true;
+        let lastTime = 0;
+        let difficultyMultiplier = 1;
+
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        
+        function playSound(type) {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+            osc.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+
+            if (type === 'eat') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(400, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(800, audioCtx.currentTime + 0.1);
+                gainNode.gain.setValueAtTime(0.2, audioCtx.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.1);
+            } else if (type === 'die') {
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(100, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(50, audioCtx.currentTime + 0.3);
+                gainNode.gain.setValueAtTime(0.3, audioCtx.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.3);
+            } else if (type === 'levelUp') {
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(300, audioCtx.currentTime);
+                osc.frequency.linearRampToValueAtTime(600, audioCtx.currentTime + 0.1);
+                osc.frequency.linearRampToValueAtTime(900, audioCtx.currentTime + 0.2);
+                gainNode.gain.setValueAtTime(0.2, audioCtx.currentTime);
+                gainNode.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.5);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.5);
+            } else if (type === 'sharkWarning') {
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(80, audioCtx.currentTime); 
+                osc.frequency.linearRampToValueAtTime(60, audioCtx.currentTime + 0.3);
+                gainNode.gain.setValueAtTime(0.4, audioCtx.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.6);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.6);
+            }
+        }
+
+        class FloatingText {
+            constructor(x, y, text, color, size = 30) {
+                this.x = x;
+                this.y = y;
+                this.text = text;
+                this.color = color;
+                this.size = size;
+                this.life = 1.0;
+                this.velY = -1.5;
+            }
+            update() {
+                this.y += this.velY;
+                this.life -= 0.015;
+            }
+            draw(ctx) {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, this.life);
+                ctx.shadowColor = 'black';
+                ctx.shadowBlur = 4;
+                ctx.fillStyle = this.color;
+                ctx.font = `bold ${this.size}px Fredoka One`;
+                ctx.strokeStyle = 'white';
+                ctx.lineWidth = 3;
+                ctx.textAlign = 'center';
+                ctx.strokeText(this.text, this.x, this.y);
+                ctx.fillText(this.text, this.x, this.y);
+                ctx.restore();
+            }
+        }
+
+        class Particle {
+            constructor(x, y, color) {
+                this.x = x;
+                this.y = y;
+                this.radius = Math.random() * 4 + 2;
+                this.color = color;
+                this.speedX = (Math.random() - 0.5) * 6;
+                this.speedY = (Math.random() - 0.5) * 6;
+                this.life = 1.0; 
+                this.decay = 0.03 + Math.random() * 0.02;
+            }
+            update() {
+                this.x += this.speedX;
+                this.y += this.speedY;
+                this.life -= this.decay;
+                this.speedX *= 0.95; 
+                this.speedY *= 0.95;
+            }
+            draw(ctx) {
+                ctx.globalAlpha = Math.max(0, this.life);
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.globalAlpha = 1.0;
+            }
+        }
+
+        class BackgroundFish {
+            constructor() {
+                this.reset();
+                this.x = Math.random() * canvas.width; 
+            }
+
+            reset() {
+                this.x = Math.random() < 0.5 ? -100 : canvas.width + 100;
+                this.y = Math.random() * canvas.height;
+                this.speed = (Math.random() * 0.5 + 0.2) * (this.x < 0 ? 1 : -1);
+                this.size = Math.random() * 30 + 10;
+                this.alpha = Math.random() * 0.1 + 0.02; 
+                this.blur = Math.random() * 2 + 1;
+            }
+
+            update() {
+                this.x += this.speed;
+                if ((this.speed > 0 && this.x > canvas.width + 100) || (this.speed < 0 && this.x < -100)) {
+                    this.reset();
+                }
+            }
+
+            draw(ctx) {
+                ctx.save();
+                ctx.filter = `blur(${this.blur}px)`; 
+                ctx.translate(this.x, this.y);
+                if (this.speed < 0) ctx.scale(-1, 1);
+                ctx.fillStyle = `rgba(0, 20, 40, ${this.alpha})`;
+                
+                ctx.beginPath();
+                ctx.moveTo(this.size, 0);
+                ctx.quadraticCurveTo(0, -this.size*0.5, -this.size, 0);
+                ctx.quadraticCurveTo(0, this.size*0.5, this.size, 0);
+                ctx.fill();
+                
+                ctx.beginPath();
+                ctx.moveTo(-this.size * 0.8, 0);
+                ctx.lineTo(-this.size * 1.5, -this.size * 0.4);
+                ctx.lineTo(-this.size * 1.5, this.size * 0.4);
+                ctx.fill();
+                
+                ctx.restore();
+            }
+        }
+
+        class Plankton {
+            constructor() {
+                this.x = Math.random() * canvas.width;
+                this.y = Math.random() * canvas.height;
+                this.size = Math.random() * 2;
+                this.speedY = Math.random() * 0.5 - 0.25;
+            }
+            update() {
+                this.y += this.speedY;
+                if(this.y < 0) this.y = canvas.height;
+                if(this.y > canvas.height) this.y = 0;
+            }
+            draw(ctx) {
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.2)';
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        class Seaweed {
+            constructor(x, height, layer) {
+                this.x = x;
+                this.height = height;
+                this.layer = layer; 
+                this.bladeCount = 3 + Math.floor(Math.random() * 3); 
+                this.blades = [];
+                const colorBase = layer === 'back' ? '#0f3a2e' : '#2d6a4f';
+                for(let i=0; i<this.bladeCount; i++) {
+                    this.blades.push({
+                        height: this.height * (0.6 + Math.random() * 0.8),
+                        width: (layer === 'back' ? 12 : 8) + Math.random() * 6,
+                        color: colorBase, 
+                        speed: 0.001 + Math.random() * 0.002,
+                        offset: Math.random() * Math.PI * 2,
+                        xOffset: (Math.random() - 0.5) * (layer==='back' ? 40 : 25) 
+                    });
+                }
+            }
+            draw(ctx, time) {
+                const swayMult = this.layer === 'back' ? 0.5 : 2.0;
+                this.blades.forEach(blade => {
+                    ctx.fillStyle = blade.color;
+                    ctx.beginPath();
+                    const baseX = this.x + blade.xOffset;
+                    const baseY = ctx.canvas.height + 20;
+                    ctx.moveTo(baseX - blade.width/2, baseY);
+                    const segments = 5;
+                    const segHeight = blade.height / segments;
+                    let spine = [{x: baseX, y: baseY}];
+                    for(let i=1; i<=segments; i++) {
+                        const sway = Math.sin(time * blade.speed + blade.offset + (i * 0.5)) * (i * i * swayMult); 
+                        const px = baseX + sway;
+                        const py = baseY - (i * segHeight);
+                        spine.push({x: px, y: py});
+                    }
+                    for(let i=0; i<=segments; i++) {
+                        const p = spine[i];
+                        const w = (blade.width/2) * (1 - (i/segments));
+                        ctx.lineTo(p.x - w, p.y);
+                    }
+                    for(let i=segments; i>=0; i--) {
+                        const p = spine[i];
+                        const w = (blade.width/2) * (1 - (i/segments));
+                        ctx.lineTo(p.x + w, p.y);
+                    }
+                    ctx.closePath();
+                    ctx.fill();
+                });
+            }
+        }
+
+        class Shark {
+            constructor() {
+                this.active = false;
+                this.warning = false;
+                this.warningTimer = 0;
+                this.y = 0;
+                this.x = 0;
+                this.side = 'left';
+                this.speed = 12; 
+                this.tailAngle = 0;
+            }
+            startSequence() {
+                this.side = Math.random() < 0.5 ? 'left' : 'right';
+                const padding = 150;
+                this.y = padding + Math.random() * (canvas.height - padding * 2);
+                this.warning = true;
+                this.warningTimer = 2000; 
+                playSound('sharkWarning');
+                if (this.side === 'left') this.x = -500;
+                else this.x = canvas.width + 500;
+            }
+            update(dt) {
+                if (this.warning) {
+                    this.warningTimer -= dt;
+                    if (this.warningTimer <= 0) {
+                        this.warning = false;
+                        this.active = true;
+                    }
+                } else if (this.active) {
+                    this.tailAngle += 0.2;
+                    this.y += Math.sin(this.x * 0.002) * 2; 
+                    if (this.side === 'left') {
+                        this.x += this.speed;
+                        if (this.x > canvas.width + 500) this.active = false;
+                    } else {
+                        this.x -= this.speed;
+                        if (this.x < -500) this.active = false;
+                    }
+                }
+            }
+            draw(ctx) {
+                if (this.warning) {
+                    const alpha = 0.5 + 0.5 * Math.sin(Date.now() / 100);
+                    ctx.save();
+                    ctx.globalAlpha = alpha;
+                    const iconX = this.side === 'left' ? 60 : canvas.width - 60;
+                    ctx.fillStyle = '#D32F2F';
+                    ctx.beginPath();
+                    ctx.moveTo(iconX, this.y - 45);
+                    ctx.lineTo(iconX - 45, this.y + 35);
+                    ctx.lineTo(iconX + 45, this.y + 35);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.fillStyle = '#FFEB3B';
+                    ctx.font = 'bold 50px Arial';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('!', iconX, this.y + 25);
+                    ctx.restore();
+                }
+                if (this.active) {
+                    ctx.save();
+                    ctx.translate(this.x, this.y);
+                    if (this.side === 'right') ctx.scale(-1, 1);
+                    ctx.shadowColor = 'rgba(0,0,0,0.5)';
+                    ctx.shadowBlur = 20;
+                    const tailWiggle = Math.sin(this.tailAngle) * 25;
+                    
+                    // --- TAIL ---
+                    ctx.fillStyle = '#37474F'; 
+                    ctx.beginPath();
+                    ctx.moveTo(-180, 0);
+                    ctx.quadraticCurveTo(-240, -40, -280, -110 + tailWiggle);
+                    ctx.quadraticCurveTo(-240, tailWiggle, -280, 90 + tailWiggle);
+                    ctx.quadraticCurveTo(-240, 40, -180, 0);
+                    ctx.fill();
+                    
+                    // --- DORSAL FIN ---
+                    ctx.beginPath(); 
+                    ctx.moveTo(-50, -50);
+                    ctx.quadraticCurveTo(0, -160, 70, -40);
+                    ctx.fill();
+                    
+                    // --- PECTORAL FIN (SIDE) ---
+                    ctx.beginPath(); 
+                    ctx.moveTo(-40, 10); 
+                    ctx.quadraticCurveTo(-100, 80, 20, 30); 
+                    ctx.fill();
+                    
+                    // --- BODY ---
+                    const bodyGrad = ctx.createLinearGradient(-100, -50, 100, 50);
+                    bodyGrad.addColorStop(0, '#455A64');
+                    bodyGrad.addColorStop(1, '#263238');
+                    ctx.fillStyle = bodyGrad;
+                    ctx.beginPath();
+                    ctx.ellipse(0, 0, 220, 65, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    // --- BELLY ---
+                    ctx.fillStyle = '#90A4AE';
+                    ctx.beginPath();
+                    ctx.ellipse(0, 25, 200, 35, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    ctx.shadowBlur = 0; 
+                    
+                    // --- GILLS ---
+                    ctx.strokeStyle = '#102027';
+                    ctx.lineWidth = 5;
+                    ctx.lineCap = 'round';
+                    for(let i=0; i<4; i++) {
+                        ctx.beginPath();
+                        ctx.moveTo(-40 + (i*18), -10);
+                        ctx.lineTo(-40 + (i*18), 30);
+                        ctx.stroke();
+                    }
+                    
+                    // --- EYE - GLOW BEHIND ---
+                    ctx.save();
+                    ctx.shadowColor = '#FFC107';
+                    ctx.shadowBlur = 15;
+                    ctx.fillStyle = '#FFD54F'; 
+                    ctx.beginPath();
+                    ctx.arc(130, -20, 8, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                    
+                    // --- EYE - PUPIL ---
+                    ctx.fillStyle = 'black';
+                    ctx.beginPath();
+                    ctx.ellipse(130, -20, 2, 6, 0, 0, Math.PI * 2); 
+                    ctx.fill();
+                    
+                    // --- BROW (ON TOP OF GLOW) ---
+                    ctx.strokeStyle = '#263238';
+                    ctx.lineWidth = 6; 
+                    ctx.beginPath();
+                    ctx.moveTo(110, -35); 
+                    ctx.lineTo(150, -20);
+                    ctx.stroke();
+                    
+                    // --- MOUTH ---
+                    ctx.fillStyle = '#212121';
+                    ctx.beginPath();
+                    ctx.moveTo(110, 25);
+                    ctx.lineTo(180, 25);
+                    ctx.lineTo(140, 50);
+                    ctx.fill();
+                    
+                    // --- TEETH ---
+                    ctx.fillStyle = '#FAFAFA';
+                    ctx.beginPath();
+                    for(let i=0; i<7; i++) {
+                        let tx = 115 + i*10;
+                        ctx.moveTo(tx, 25);
+                        ctx.lineTo(tx+5, 40);
+                        ctx.lineTo(tx+10, 25);
+                    }
+                    ctx.fill();
+                    
+                    ctx.restore();
+                }
+            }
+        }
+
+        class Fish {
+            constructor(x, y, radius, isPlayer = false) {
+                this.x = x;
+                this.y = y;
+                this.radius = radius;
+                this.isPlayer = isPlayer;
+                
+                // 0=Surgeon, 1=Butterfly, 2=Snapper, 3=Grouper, 4=Puffer, 5=Player
+                // 6=LIONFISH, 7=Swordfish, 8=Betta, 9=ANGLERFISH, 10=Jellyfish, 11=Eel
+                this.type = isPlayer ? 5 : Math.floor(Math.random() * 12);
+                
+                this.palettes = this.getPalette(this.type);
+                this.color = this.palettes.body;
+                
+                this.speedX = isPlayer ? 0 : (Math.random() * 2 + 1) * (Math.random() < 0.5 ? 1 : -1);
+                this.speedY = isPlayer ? 0 : (Math.random() * 0.5 - 0.25);
+                this.tailAngle = Math.random() * Math.PI;
+                this.tailSpeed = 0.1 + Math.random() * 0.1;
+                this.facingRight = this.speedX > 0;
+                
+                if (this.type === 2) this.speedX *= 1.4; 
+                if (this.type === 1) this.speedX *= 0.8; 
+                if (this.type === 3) this.speedX *= 0.7; 
+                if (this.type === 4) this.speedX *= 0.6; 
+                if (this.type === 7) this.speedX *= 1.6; 
+                if (this.type === 8) this.speedX *= 0.7; 
+                if (this.type === 9) this.speedX *= 0.6; // Angler slow
+                if (this.type === 11) {
+                    this.speedX *= 1.2; 
+                    this.tailSpeed *= 0.6; 
+                }
+                
+                // Jellyfish Initialization
+                if (this.type === 10) { 
+                    this.pulseTimer = Math.random() * 100;
+                    this.velocityX = 0;
+                    this.velocityY = 0;
+                    this.dirX = this.speedX > 0 ? 0.6 : -0.6;
+                    this.dirY = -0.1;
+                    
+                    this.tentacles = [];
+                    for(let i=0; i<4; i++) {
+                        const startX = (Math.random() - 0.5) * (this.radius * 0.4);
+                        this.tentacles.push(this.createTentacle(startX, 8, 3.5, true));
+                    }
+                    for(let i=0; i<12; i++) {
+                        const pct = (i / 11) * 2 - 1; 
+                        const t = this.createTentacle(pct * this.radius, 12, 1.5, false);
+                        t.basePercentage = pct; 
+                        this.tentacles.push(t);
+                    }
+                }
+
+                this.targetX = x;
+                this.targetY = y;
+            }
+
+            createTentacle(startX, segments, thickness, isOral) {
+                const chain = [];
+                for(let i=0; i<segments; i++) {
+                    chain.push({
+                        x: this.x + startX, 
+                        y: this.y + (i * 5),
+                        oldX: this.x + startX,
+                        oldY: this.y + (i * 5)
+                    });
+                }
+                return {
+                    nodes: chain,
+                    offsetX: startX, 
+                    offsetY: isOral ? -this.radius * 0.5 : 0, 
+                    thickness: thickness,
+                    isOral: isOral,
+                    drag: 0.8 + Math.random() * 0.1,
+                    length: 4 + Math.random() * 4
+                };
+            }
+
+            getPalette(type) {
+                switch(type) {
+                    case 0: // Surgeon
+                        return { body: '#0277BD', secondary: '#01579B', fins: '#FFEB3B', pattern: '#000000' };
+                    case 1: // Butterfly
+                        return { body: '#FDD835', secondary: '#FFF59D', fins: '#FBC02D', pattern: '#212121' };
+                    case 2: // Snapper
+                        return { body: '#E53935', secondary: '#FFCDD2', fins: '#C62828', pattern: '#B71C1C' };
+                    case 3: // Grouper
+                        return { body: '#558B2F', secondary: '#7CB342', fins: '#33691E', pattern: '#1B5E20' };
+                    case 4: // Puffer
+                        return { body: '#8D6E63', secondary: '#D7CCC8', fins: '#5D4037', pattern: '#3E2723' };
+                    case 5: // Clown (Player)
+                        return { body: '#FF6D00', secondary: '#FF9100', fins: '#E65100', pattern: '#FFFFFF' };
+                    case 6: // LIONFISH
+                        return { 
+                            body: '#B71C1C', 
+                            secondary: '#FFEBEE', 
+                            fins: 'rgba(183, 28, 28, 0.8)', 
+                            pattern: '#FFFFFF', 
+                            accent: '#000000' 
+                        };
+                    case 7: // Swordfish
+                        return { body: '#78909C', secondary: '#B0BEC5', fins: '#37474F', pattern: '#263238' };
+                    case 8: // Betta
+                        return { body: '#7C4DFF', secondary: '#B388FF', fins: '#651FFF', pattern: '#311B92' };
+                    case 9: // ANGLERFISH (Ghostly Deep Sea)
+                        return { 
+                            body: 'rgba(240, 248, 255, 0.4)', // Translucent Milky White
+                            secondary: 'rgba(255, 255, 255, 0.1)', // Faint highlight
+                            fins: 'rgba(255, 255, 255, 0.3)', // Ghostly fins
+                            pattern: '#E0F7FA', // Pale Cyan Glow
+                            accent: '#FFFFFF' // Bright White Teeth
+                        };
+                    case 10: // Jellyfish
+                        return { body: 'rgba(230, 230, 255, 0.4)', secondary: 'rgba(200, 200, 255, 0.2)', fins: 'rgba(200, 200, 255, 0.6)', pattern: '#FFFFFF' };
+                    case 11: // Eel
+                        return { body: '#5D4037', secondary: '#8D6E63', fins: '#3E2723', pattern: '#3E2723' };
+                    default:
+                        return { body: '#FF9F1C', secondary: '#FFD54F', fins: '#E65100', pattern: '#BF360C' };
+                }
+            }
+
+            update(dt) {
+                this.tailAngle += this.tailSpeed;
+                if (this.isPlayer) {
+                    const dx = this.targetX - this.x;
+                    const dy = this.targetY - this.y;
+                    this.x += dx * 0.1;
+                    this.y += dy * 0.1;
+                    if (Math.abs(dx) > 1) this.facingRight = dx > 0;
+                } else {
+                    if(this.type === 10) { 
+                        // Jellyfish Physics
+                        this.pulseTimer += 0.03;
+                        const cycle = this.pulseTimer % (Math.PI * 2);
+                        const contraction = Math.max(0, Math.sin(cycle));
+                        
+                        const impulse = Math.pow(contraction, 2); 
+                        if (impulse > 0.1) {
+                            this.velocityX += this.dirX * impulse * 0.15; 
+                            this.velocityY += this.dirY * impulse * 0.15;
+                        }
+                        this.velocityX *= 0.985;
+                        this.velocityY *= 0.985;
+                        this.x += this.velocityX * difficultyMultiplier;
+                        this.y += this.velocityY;
+
+                        const padding = 100;
+                        if (this.x < -padding) { this.x = -padding; this.dirX = Math.abs(this.dirX); }
+                        if (this.x > canvas.width + padding) { this.x = canvas.width + padding; this.dirX = -Math.abs(this.dirX); }
+                        if (this.y < -padding) { this.y = -padding; this.dirY = 0.2; } 
+                        if (this.y > canvas.height + padding) { this.y = canvas.height + padding; this.dirY = -0.2; }
+
+                        const widthFactor = 1.0 - (contraction * 0.15); 
+                        this.tentacles.forEach((t, index) => {
+                            const head = t.nodes[0];
+                            const rimY = this.y; 
+                            if (t.isOral) {
+                                head.x = this.x + t.offsetX;
+                                head.y = rimY - (this.radius * 0.1); 
+                            } else {
+                                const currentOffset = t.basePercentage * (this.radius * widthFactor);
+                                head.x = this.x + currentOffset;
+                                head.y = rimY;
+                            }
+                            for (let i = 1; i < t.nodes.length; i++) {
+                                const node = t.nodes[i];
+                                const vx = (node.x - node.oldX) * t.drag;
+                                const vy = (node.y - node.oldY) * t.drag;
+                                node.oldX = node.x;
+                                node.oldY = node.y;
+                                const turbulenceX = Math.sin(Date.now() / 800 + (index * 1.5) + (i * 0.2)) * 0.4;
+                                const turbulenceY = Math.cos(Date.now() / 900 + (index) + (i * 0.3)) * 0.2;
+                                node.x += vx + turbulenceX;
+                                node.y += vy + 0.25 + turbulenceY; 
+                                const dx = node.x - t.nodes[i-1].x;
+                                const dy = node.y - t.nodes[i-1].y;
+                                const dist = Math.sqrt(dx*dx + dy*dy);
+                                if (dist > t.length) {
+                                    const scale = t.length / dist;
+                                    node.x = t.nodes[i-1].x + dx * scale;
+                                    node.y = t.nodes[i-1].y + dy * scale;
+                                }
+                            }
+                        });
+                    } else if (this.type === 11) { 
+                        this.x += this.speedX * difficultyMultiplier;
+                        this.y += this.speedY; 
+                        this.facingRight = this.speedX > 0;
+                    } else {
+                        this.x += this.speedX * difficultyMultiplier;
+                        this.y += this.speedY;
+                        this.facingRight = this.speedX > 0;
+                    }
+                }
+            }
+
+            draw(ctx) {
+                ctx.save();
+                if (this.type === 10) {
+                     this.drawJellyfish(ctx);
+                } else {
+                    ctx.translate(this.x, this.y);
+                    if (!this.facingRight) ctx.scale(-1, 1);
+                    
+                    if (this.type === 11) {
+                        this.drawEel(ctx);
+                    } else {
+                        // Standard Fish Drawing
+                        
+                        // 1. Fins Behind
+                        this.drawAppendages(ctx, true); 
+
+                        // 2. Body (Clipped for Patterns)
+                        ctx.save();
+                        ctx.beginPath();
+                        this.defineBodyPath(ctx);
+                        ctx.clip(); 
+                        
+                        if (this.type === 9) { 
+                            // ANGLERFISH: Ghostly Radial Gradient
+                            const grad = ctx.createRadialGradient(-this.radius*0.3, -this.radius*0.3, this.radius*0.1, 0, 0, this.radius*1.2);
+                            grad.addColorStop(0, 'rgba(255, 255, 255, 0.7)'); // Highlight (Opaque White)
+                            grad.addColorStop(0.4, 'rgba(230, 240, 255, 0.4)'); // Midtone (Milky)
+                            grad.addColorStop(1, 'rgba(200, 220, 230, 0.2)'); // Shadow (Transparent)
+                            ctx.fillStyle = grad;
+                            ctx.fill();
+                        } else if (this.type === 6) {
+                            // Lionfish: Solid Red
+                             const grad = ctx.createLinearGradient(0, -this.radius, 0, this.radius);
+                             grad.addColorStop(0, '#D32F2F');
+                             grad.addColorStop(1, '#B71C1C'); 
+                             ctx.fillStyle = grad;
+                             ctx.fill();
+                        } else {
+                            const grad = ctx.createLinearGradient(0, -this.radius, 0, this.radius);
+                            grad.addColorStop(0, this.palettes.body);
+                            grad.addColorStop(1, this.palettes.secondary);
+                            ctx.fillStyle = grad;
+                            ctx.fill();
+                        }
+                        
+                        this.drawDetails(ctx);
+                        
+                        // Highlight (Skip for Angler as it has its own)
+                        if(this.type !== 9) { 
+                            ctx.fillStyle = 'rgba(255,255,255,0.2)';
+                            ctx.beginPath();
+                            ctx.ellipse(0, -this.radius*0.3, this.radius*0.6, this.radius*0.3, 0, 0, Math.PI*2);
+                            ctx.fill();
+                        }
+                        
+                        ctx.restore(); 
+
+                        // 3. Eyes/Front Fins
+                        this.drawAppendages(ctx, false);
+                    }
+                }
+                ctx.restore();
+            }
+
+            drawJellyfish(ctx) {
+                const r = this.radius;
+                const cycle = this.pulseTimer % (Math.PI * 2);
+                const contraction = Math.max(0, Math.sin(cycle));
+                
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+                this.tentacles.forEach(t => {
+                    ctx.beginPath();
+                    ctx.moveTo(t.nodes[0].x, t.nodes[0].y);
+                    for(let i=1; i<t.nodes.length-1; i++) {
+                         const xc = (t.nodes[i].x + t.nodes[i+1].x) / 2;
+                         const yc = (t.nodes[i].y + t.nodes[i+1].y) / 2;
+                         ctx.quadraticCurveTo(t.nodes[i].x, t.nodes[i].y, xc, yc);
+                    }
+                    const last = t.nodes[t.nodes.length-1];
+                    ctx.lineTo(last.x, last.y);
+                    if (t.isOral) {
+                         ctx.strokeStyle = `rgba(240, 240, 255, 0.4)`;
+                         ctx.lineWidth = t.thickness;
+                    } else {
+                         ctx.strokeStyle = this.palettes.fins;
+                         ctx.lineWidth = t.thickness;
+                    }
+                    ctx.stroke();
+                });
+
+                ctx.translate(this.x, this.y); 
+                const w = r * (1.0 - (contraction * 0.15));
+                ctx.fillStyle = this.palettes.body;
+                ctx.beginPath();
+                ctx.arc(0, 0, w, Math.PI, 0); 
+                ctx.lineTo(w, 0);
+                const scallops = 8;
+                const segW = (w * 2) / scallops;
+                for(let i=0; i<scallops; i++) {
+                    const x = w - (i * segW);
+                    ctx.quadraticCurveTo(x - segW/2, r*0.15, x - segW, 0);
+                }
+                ctx.fill();
+                
+                ctx.fillStyle = 'rgba(255, 230, 255, 0.4)';
+                const organR = w * 0.25;
+                const organOffset = w * 0.25;
+                const h = r * (1.0 + (contraction * 0.1));
+                for(let i=0; i<4; i++) {
+                    const ang = i * (Math.PI/2);
+                    const ox = Math.cos(ang) * organOffset;
+                    const oy = Math.sin(ang) * organOffset - (h*0.3);
+                    ctx.beginPath();
+                    ctx.arc(ox, oy, organR, 0, Math.PI*2);
+                    ctx.fill();
+                }
+            }
+
+            drawEel(ctx) {
+                const r = this.radius;
+                const headColor = this.palettes.body;
+                const numSegs = 40;
+                const totalLength = r * 5; 
+                const spine = [];
+                for(let i=0; i<=numSegs; i++) {
+                    const t = i/numSegs;
+                    const x = r - (t * totalLength);
+                    const amp = r * 0.25; 
+                    const wave = Math.sin(t * 10 + this.tailAngle + this.x*0.05) * amp; 
+                    spine.push({x, y: wave, t});
+                }
+
+                ctx.fillStyle = this.palettes.fins;
+                ctx.beginPath();
+                for(let i=0; i<spine.length; i++) {
+                    const p = spine[i];
+                    if(i===0) ctx.moveTo(p.x, p.y);
+                    else ctx.lineTo(p.x, p.y);
+                }
+                for(let i=spine.length-1; i>=0; i--) {
+                    const p = spine[i];
+                    const finH = (p.t < 0.95) ? r * 0.5 : 0;
+                    ctx.lineTo(p.x, p.y - finH);
+                }
+                ctx.fill();
+
+                ctx.fillStyle = headColor;
+                ctx.beginPath();
+                for(let i=0; i<spine.length; i++) {
+                    const p = spine[i];
+                    let width;
+                    if (p.t < 0.15) width = r * 0.45; 
+                    else if (p.t < 0.6) width = r * 0.4;
+                    else width = (r * 0.4) * (1 - ((p.t - 0.6) / 0.4)); 
+                    if(i===0) ctx.moveTo(p.x, p.y - width);
+                    else ctx.lineTo(p.x, p.y - width);
+                }
+                for(let i=spine.length-1; i>=0; i--) {
+                    const p = spine[i];
+                    let width;
+                    if (p.t < 0.15) width = r * 0.45; 
+                    else if (p.t < 0.6) width = r * 0.4;
+                    else width = (r * 0.4) * (1 - ((p.t - 0.6) / 0.4));
+                    ctx.lineTo(p.x, p.y + width);
+                }
+                ctx.closePath();
+                ctx.fill();
+
+                const head = spine[0];
+                ctx.fillStyle = 'white';
+                ctx.beginPath();
+                ctx.arc(head.x - r*0.4, head.y - r*0.15, r*0.12, 0, Math.PI*2);
+                ctx.fill();
+                ctx.fillStyle = 'black';
+                ctx.beginPath();
+                ctx.arc(head.x - r*0.35, head.y - r*0.15, r*0.06, 0, Math.PI*2);
+                ctx.fill();
+            }
+
+            defineBodyPath(ctx) {
+                const r = this.radius;
+                switch(this.type) {
+                    case 0: ctx.ellipse(0, 0, r, r*0.6, 0, 0, Math.PI*2); break;
+                    case 1: 
+                        ctx.moveTo(r, -r*0.2); ctx.lineTo(r, r*0.2); ctx.lineTo(r*0.6, r*0.5);
+                        ctx.quadraticCurveTo(0, r*1.2, -r*0.8, 0); ctx.quadraticCurveTo(0, -r*1.2, r*0.6, -r*0.5); 
+                        break;
+                    case 2: 
+                        ctx.moveTo(r*1.2, 0); ctx.quadraticCurveTo(0, -r*0.6, -r, 0); ctx.quadraticCurveTo(0, r*0.6, r*1.2, 0);
+                        break;
+                    case 3: 
+                        ctx.moveTo(r*0.8, -r*0.3); ctx.lineTo(r, 0.3*r); ctx.quadraticCurveTo(0, r*0.9, -r*0.8, 0.2*r);
+                        ctx.lineTo(-r*0.8, -0.2*r); ctx.quadraticCurveTo(0, -r*0.7, r*0.8, -r*0.3);
+                        break;
+                    case 4: 
+                        const spikes = 16;
+                        for (let i = 0; i <= spikes * 2; i++) {
+                            const angle = (i / (spikes * 2)) * Math.PI * 2;
+                            const currentR = (i % 2 === 0) ? r : r * 0.7; 
+                            const x = Math.cos(angle) * currentR;
+                            const y = Math.sin(angle) * currentR;
+                            if (i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+                        }
+                        break;
+                    case 5: 
+                        ctx.moveTo(r*0.9, 0); ctx.bezierCurveTo(r*0.8, -r*0.8, -r*0.2, -r*0.9, -r*0.9, -r*0.3);
+                        ctx.lineTo(-r*1.0, r*0.3); ctx.bezierCurveTo(-r*0.2, r*0.7, r*0.6, r*0.6, r*0.9, 0);
+                        break;
+                    case 6: // LIONFISH
+                        ctx.moveTo(r*1.1, 0); 
+                        ctx.lineTo(r*0.8, -r*0.4); 
+                        ctx.lineTo(0, -r*0.6); 
+                        ctx.lineTo(-r*0.9, -r*0.3); 
+                        ctx.lineTo(-r*0.9, r*0.3); 
+                        ctx.lineTo(0, r*0.6); 
+                        ctx.lineTo(r*0.8, r*0.4); 
+                        ctx.closePath();
+                        break;
+                    case 7: 
+                        ctx.moveTo(r*2.5, 0); ctx.lineTo(r*0.8, -r*0.1); 
+                        ctx.quadraticCurveTo(0, -r*0.5, -r*1.2, 0); ctx.quadraticCurveTo(0, r*0.5, r*0.8, r*0.1);
+                        break;
+                    case 8: 
+                        ctx.ellipse(0, 0, r*0.8, r*0.4, 0, 0, Math.PI*2);
+                        break;
+                    case 9: // ANGLERFISH
+                        ctx.arc(0, 0, r*0.9, 0.1 * Math.PI, 1.9 * Math.PI); 
+                        ctx.lineTo(r*1.0, -r*0.2); 
+                        ctx.lineTo(r*0.8, 0); 
+                        ctx.lineTo(r*1.2, r*0.3); 
+                        ctx.quadraticCurveTo(r*0.5, r*0.9, 0, r*0.9); 
+                        break;
+                }
+            }
+
+            drawDetails(ctx) {
+                const r = this.radius;
+                
+                if (this.type === 6) { // LIONFISH STRIPES
+                    // ... (Lionfish code unchanged) ...
+                    ctx.fillStyle = '#FFFFFF'; 
+                    const stripeCount = 6;
+                    for(let i=0; i<stripeCount; i++) {
+                        const xPos = -r + (i * (r*2/stripeCount));
+                        const width = r * 0.15;
+                        ctx.beginPath();
+                        ctx.moveTo(xPos, -r);
+                        ctx.lineTo(xPos + width, -r);
+                        ctx.lineTo(xPos + width - (r*0.2), r); 
+                        ctx.lineTo(xPos - (r*0.2), r);
+                        ctx.fill();
+                    }
+                }
+                else if (this.type === 9) { // ANGLERFISH DETAILS (Ghostly)
+                    
+                    // 1. Internal Organs (Visible because it's translucent)
+                    ctx.fillStyle = 'rgba(100, 0, 0, 0.3)'; // Dark red blob
+                    ctx.beginPath();
+                    // Stomach area
+                    ctx.ellipse(0, r*0.3, r*0.4, r*0.25, 0, 0, Math.PI*2);
+                    ctx.fill();
+
+                    // 2. Teeth (Translucent/White spikes)
+                    ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+                    ctx.beginPath();
+                    for(let i=0; i<4; i++) {
+                        const tx = r*0.6 + (i * r*0.18);
+                        const ty = r*0.25; 
+                        ctx.moveTo(tx, ty);
+                        ctx.lineTo(tx + r*0.05, ty - r*0.2); // Sharp up
+                        ctx.lineTo(tx + r*0.12, ty);
+                    }
+                    ctx.fill();
+
+                    // 3. Skin Texture (Pale bumps)
+                    ctx.fillStyle = 'rgba(255,255,255,0.4)'; 
+                    for(let i=0; i<6; i++) {
+                        const wx = (Math.random() - 0.5) * r * 1.2;
+                        const wy = (Math.random() - 0.5) * r * 1.2;
+                        const wSize = r * (0.03 + Math.random() * 0.05);
+                        ctx.beginPath();
+                        ctx.arc(wx, wy, wSize, 0, Math.PI*2);
+                        ctx.fill();
+                    }
+
+                    // 4. Dead/Blind Eye
+                    ctx.fillStyle = '#E0E0E0'; // White/Grey eye
+                    ctx.beginPath();
+                    ctx.arc(r*0.4, -r*0.25, r*0.08, 0, Math.PI*2);
+                    ctx.fill();
+                }
+                // ... rest of drawDetails ...
+                else if(this.type === 5) { // Clown
+                    ctx.fillStyle = '#FFFFFF'; ctx.strokeStyle = '#000000'; ctx.lineWidth = 2;
+                    ctx.beginPath(); ctx.moveTo(r*0.5, -r*0.7); ctx.bezierCurveTo(r*0.6, 0, r*0.6, 0, r*0.5, r*0.6); ctx.lineTo(r*0.3, r*0.6); ctx.bezierCurveTo(r*0.4, 0, r*0.4, 0, r*0.3, -r*0.65); ctx.closePath(); ctx.fill(); ctx.stroke();
+                    ctx.beginPath(); ctx.moveTo(0, -r*0.8); ctx.bezierCurveTo(r*0.2, -r*0.3, r*0.2, r*0.3, 0, r*0.75); ctx.lineTo(-r*0.25, r*0.7); ctx.bezierCurveTo(-r*0.05, r*0.3, -r*0.05, -r*0.3, -r*0.25, -r*0.75); ctx.closePath(); ctx.fill(); ctx.stroke();
+                    ctx.beginPath(); ctx.moveTo(-r*0.7, -r*0.4); ctx.bezierCurveTo(-r*0.6, 0, -r*0.6, 0, -r*0.7, r*0.4); ctx.lineTo(-r*0.9, r*0.3); ctx.bezierCurveTo(-r*0.8, 0, -r*0.8, 0, -r*0.9, -r*0.3); ctx.closePath(); ctx.fill(); ctx.stroke();
+                }
+                else if (this.type === 1) { 
+                    ctx.fillStyle = this.palettes.pattern; ctx.beginPath(); ctx.rect(-r*0.1, -r*1.2, r*0.15, r*2.4); ctx.fill();
+                    ctx.beginPath(); ctx.moveTo(r*0.5, -r); ctx.lineTo(r*0.7, r); ctx.lineTo(r*0.6, r); ctx.lineTo(r*0.4, -r); ctx.fill();
+                }
+                else if (this.type === 0) { 
+                    ctx.fillStyle = this.palettes.pattern; ctx.beginPath(); ctx.moveTo(r*0.5, -r*0.3); ctx.quadraticCurveTo(0, 0, r*0.5, r*0.3); ctx.lineTo(-r, 0); ctx.fill();
+                }
+                else if (this.type === 3 || this.type === 4) { 
+                    ctx.fillStyle = 'rgba(0,0,0,0.1)';
+                    for(let i=0; i<5; i++) { ctx.beginPath(); ctx.arc((Math.random()-0.5)*r, (Math.random()-0.5)*r, r*0.15, 0, Math.PI*2); ctx.fill(); }
+                }
+                else if (this.type === 7) { 
+                    ctx.strokeStyle = this.palettes.pattern; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(r*0.5, 0); ctx.lineTo(-r*1.0, 0); ctx.stroke();
+                }
+                else if (this.type === 8) { 
+                    const grad = ctx.createRadialGradient(0,0,0,0,0,r); grad.addColorStop(0, this.hexToRgba(this.palettes.secondary, 0.5)); grad.addColorStop(1, 'transparent'); ctx.fillStyle = grad; ctx.fill();
+                }
+            }
+
+            drawAppendages(ctx, behindBody) {
+                const r = this.radius;
+                const tailWiggle = Math.sin(this.tailAngle) * 5;
+
+                if (behindBody) {
+                    // TAIL
+                    ctx.fillStyle = this.hexToRgba(this.palettes.fins, 0.9);
+                    ctx.beginPath();
+                    
+                    if(this.type === 6) { // Lionfish Tail (Fan)
+                        ctx.moveTo(-r*0.9, 0);
+                        ctx.lineTo(-r*1.4, -r*0.4 + tailWiggle);
+                        ctx.quadraticCurveTo(-r*1.5, tailWiggle, -r*1.4, r*0.4 + tailWiggle);
+                        ctx.lineTo(-r*0.9, 0);
+                    } else if (this.type === 9) { // Angler Tail (Ghostly)
+                        ctx.fillStyle = this.palettes.fins;
+                        ctx.moveTo(-r*0.8, 0);
+                        ctx.quadraticCurveTo(-r*1.2, -r*0.4 + tailWiggle, -r*1.2, r*0.4 + tailWiggle);
+                        ctx.lineTo(-r*0.8, 0);
+                    } else if(this.type === 4) { 
+                        ctx.moveTo(-r*0.8, 0); ctx.lineTo(-r*1.1, -r*0.2 + tailWiggle); ctx.lineTo(-r*1.1, r*0.2 + tailWiggle);
+                    } else if (this.type === 0 || this.type === 2 || this.type === 7) { 
+                        ctx.moveTo(-r*0.5, 0); const tailLen = this.type === 7 ? 2.0 : 1.5; 
+                        ctx.lineTo(-r*tailLen, -r*0.8 + tailWiggle); ctx.lineTo(-r*(tailLen-0.3), tailWiggle); ctx.lineTo(-r*tailLen, r*0.8 + tailWiggle);
+                    } else if (this.type === 5) { 
+                        ctx.moveTo(-r*0.8, 0); ctx.quadraticCurveTo(-r*1.3, -r*0.6 + tailWiggle, -r*1.4, tailWiggle); ctx.quadraticCurveTo(-r*1.3, r*0.6 + tailWiggle, -r*0.8, 0);
+                    } else if (this.type === 8) { 
+                        ctx.moveTo(-r*0.2, 0); const wave = Math.sin(this.tailAngle)*10; ctx.bezierCurveTo(-r*2, -r*2, -r*3, wave, -r*2.5, r*2); ctx.lineTo(-r*0.2, r*0.3);
+                    } else { 
+                        ctx.moveTo(-r*0.4, 0); ctx.quadraticCurveTo(-r*1.5, -r*0.5 + tailWiggle, -r*1.6, r*0.5 + tailWiggle); ctx.lineTo(-r*0.4, 0.2*r);
+                    }
+                    ctx.fill();
+
+                    // FINS BEHIND (Spines/Dorsal)
+                    if (this.type === 6) { // LIONFISH SPINES
+                        ctx.fillStyle = this.palettes.body;
+                        const spineCount = 5;
+                        for(let i=0; i<spineCount; i++) {
+                            const xBase = -r*0.5 + (i * r*0.2);
+                            const h = r * (1.2 + Math.random()*0.3); 
+                            ctx.beginPath();
+                            ctx.moveTo(xBase, -r*0.5); 
+                            ctx.lineTo(xBase - (r*0.3), -r*0.5 - h); 
+                            ctx.lineTo(xBase + (r*0.05), -r*0.5);
+                            ctx.fill();
+                        }
+                    } else if (this.type === 9) { // ANGLER FIN (Ghostly)
+                        ctx.fillStyle = this.palettes.fins;
+                        ctx.beginPath();
+                        ctx.moveTo(-r*0.2, -r*0.8);
+                        ctx.quadraticCurveTo(-r*0.5, -r*1.2, -r*0.7, -r*0.6);
+                        ctx.fill();
+                    } else if (this.type !== 4 && this.type !== 8 && this.type !== 10 && this.type !== 11) {
+                        ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(-r*0.5, -r*1.2, r*0.5, 0); ctx.fill();
+                    }
+
+                } else {
+                    // FRONT APPENDAGES
+                    if (this.type === 10 || this.type === 11) return;
+
+                    // SIDE FIN (Pectoral)
+                    const cycle = (this.tailAngle * 0.5) % (Math.PI * 2); 
+                    const widthScale = 0.2 + 0.8 * Math.abs(Math.cos(cycle)); // 3D Flap
+                    
+                    if (this.type === 6) { // LIONFISH PECTORAL
+                        ctx.save();
+                        ctx.translate(r*0.1, r*0.1); 
+                        ctx.rotate(0.2); 
+                        ctx.scale(widthScale, 1); 
+                        
+                        ctx.fillStyle = 'rgba(183, 28, 28, 0.7)'; 
+                        ctx.beginPath();
+                        ctx.moveTo(0, 0);
+                        // Draw backwards (Negative X)
+                        ctx.bezierCurveTo(-r*0.5, -r*0.5, -r*1.5, 0, -r*1.2, r*1.2);
+                        ctx.quadraticCurveTo(0, r*0.5, 0, 0);
+                        ctx.fill();
+                        
+                        ctx.strokeStyle = 'rgba(255,255,255,0.3)';
+                        ctx.lineWidth = 1;
+                        for(let i=0; i<3; i++) {
+                            ctx.beginPath();
+                            ctx.moveTo(0,0);
+                            ctx.lineTo(-r*(0.8 + i*0.2), r*(0.2 + i*0.3));
+                            ctx.stroke();
+                        }
+                        ctx.restore();
+
+                    } else if (this.type === 9) { // ANGLER PECTORAL (Ghostly)
+                        ctx.save();
+                        ctx.translate(r*0.1, r*0.2);
+                        ctx.scale(widthScale, 1);
+                        ctx.fillStyle = this.palettes.fins;
+                        ctx.beginPath();
+                        // Small ragged fin, pointing back
+                        ctx.moveTo(0, 0);
+                        ctx.lineTo(-r*0.3, -r*0.1);
+                        ctx.lineTo(-r*0.4, r*0.1);
+                        ctx.lineTo(0, r*0.15);
+                        ctx.fill();
+                        ctx.restore();
+
+                        // ANGLER LURE
+                        ctx.strokeStyle = '#FFFFFF';
+                        ctx.lineWidth = 1;
+                        ctx.beginPath();
+                        ctx.moveTo(r*0.6, -r*0.8); 
+                        const lureSway = Math.sin(Date.now() * 0.005) * (r*0.2);
+                        const lureTipX = r*1.2 + lureSway;
+                        const lureTipY = -r*1.0 + (lureSway * 0.5);
+                        ctx.quadraticCurveTo(r*0.9, -r*1.2, lureTipX, lureTipY);
+                        ctx.stroke();
+                        
+                        ctx.fillStyle = '#E0F7FA'; // Pale glow
+                        ctx.shadowColor = '#E0F7FA';
+                        ctx.shadowBlur = 15;
+                        ctx.beginPath();
+                        ctx.arc(lureTipX, lureTipY, r*0.15, 0, Math.PI*2);
+                        ctx.fill();
+                        ctx.shadowBlur = 0; 
+                        ctx.fillStyle = 'white'; 
+                        ctx.beginPath();
+                        ctx.arc(lureTipX, lureTipY, r*0.05, 0, Math.PI*2);
+                        ctx.fill();
+
+                    } else if (this.type === 5) { // Clown
+                        ctx.save();
+                        ctx.translate(r*0.2, r*0.25); 
+                        ctx.scale(widthScale, 1); 
+                        ctx.fillStyle = this.palettes.fins; 
+                        ctx.beginPath(); ctx.ellipse(r*0.1, 0, r*0.35, r*0.22, 0, 0, Math.PI*2); ctx.fill();
+                        ctx.fillStyle = 'rgba(0,0,0,0.85)';
+                        ctx.beginPath(); ctx.ellipse(r*0.25, 0, r*0.15, r*0.15, 0, -Math.PI/2, Math.PI/2); ctx.fill();
+                        ctx.restore();
+                    } else if (this.type === 8) { // Betta
+                        ctx.fillStyle = this.hexToRgba(this.palettes.fins, 0.8);
+                        ctx.save();
+                        ctx.translate(r*0.1, r*0.1); 
+                        ctx.rotate(0.1); 
+                        ctx.scale(widthScale, 1); 
+                        ctx.beginPath(); ctx.moveTo(0,0); ctx.quadraticCurveTo(-r, r*0.5, -r*0.5, r*1.0); ctx.lineTo(0, r*0.2); ctx.fill();
+                        ctx.restore();
+                    } else { // Generic
+                        ctx.fillStyle = this.hexToRgba(this.palettes.fins, 0.8);
+                        ctx.save();
+                        ctx.translate(0, r*0.1); 
+                        ctx.scale(widthScale, 1); 
+                        ctx.beginPath();
+                        const finHeight = Math.max(0.1, r*0.15); 
+                        ctx.moveTo(0, 0); 
+                        // Point backwards
+                        ctx.quadraticCurveTo(-r*0.2, -r*0.1, -r*0.35, 0); 
+                        ctx.quadraticCurveTo(-r*0.2, finHeight, 0, r*0.1); 
+                        ctx.fill();
+                        ctx.restore();
+                    }
+
+                    // Puffer Spikes
+                    if(this.type === 4) {
+                        ctx.fillStyle = this.palettes.secondary;
+                        const spikeCount = 8;
+                        for(let i=0; i<spikeCount; i++) {
+                            const a = (i/spikeCount)*Math.PI*2;
+                            const sx = Math.cos(a)*r*0.6;
+                            const sy = Math.sin(a)*r*0.6;
+                            ctx.beginPath(); ctx.arc(sx, sy, r*0.1, 0, Math.PI*2); ctx.fill();
+                        }
+                    }
+
+                    // Eye
+                    if(this.type !== 9) { // Angler has special eye
+                        let eyeX = r*0.6; let eyeY = -r*0.15; let eyeSize = r*0.25;
+                        if(this.type===1) { eyeX = r*0.5; eyeY = -r*0.2; }
+                        if(this.type===4) { eyeX = r*0.3; eyeY = -r*0.2; }
+                        if(this.type===5) { eyeX = r*0.65; eyeY = -r*0.25; } 
+                        if(this.type===6) { eyeX = r*0.6; eyeY = -r*0.3; eyeSize = r*0.2; } 
+                        if(this.type===7) { eyeX = r*0.8; eyeY = -r*0.1; eyeSize = r*0.2; } 
+                        
+                        ctx.fillStyle = 'white'; ctx.beginPath(); ctx.arc(eyeX, eyeY, eyeSize, 0, Math.PI*2); ctx.fill();
+                        ctx.fillStyle = 'black'; ctx.beginPath(); ctx.arc(eyeX + eyeSize*0.2, eyeY, eyeSize*0.45, 0, Math.PI*2); ctx.fill();
+                        ctx.fillStyle = 'white'; ctx.beginPath(); ctx.arc(eyeX + eyeSize*0.3, eyeY - eyeSize*0.3, eyeSize*0.25, 0, Math.PI*2); ctx.fill();
+                    }
+                }
+            }
+
+            hexToRgba(hex, alpha) {
+                if(hex.startsWith('#')) {
+                    const r = parseInt(hex.slice(1, 3), 16);
+                    const g = parseInt(hex.slice(3, 5), 16);
+                    const b = parseInt(hex.slice(5, 7), 16);
+                    return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+                }
+                return hex;
+            }
+        }
+
+        class Game {
+            constructor() {
+                this.player = new Fish(canvas.width / 2, canvas.height / 2, 20, true);
+                this.enemies = [];
+                this.seaweed = [];
+                this.bgFish = [];
+                this.plankton = [];
+                this.particles = [];
+                this.texts = []; 
+                this.shark = new Shark();
+                this.spawnTimer = 0;
+                
+                this.nextSharkTime = 15000 + Math.random() * 15000;
+                this.sharkTimer = 0;
+                
+                this.growthProgress = 0;
+                this.growthThreshold = 100;
+                
+                this.resize();
+                window.addEventListener('resize', () => this.resize());
+                
+                canvas.addEventListener('mousemove', (e) => {
+                    this.player.targetX = e.clientX;
+                    this.player.targetY = e.clientY;
+                });
+                
+                canvas.addEventListener('touchmove', (e) => {
+                    e.preventDefault();
+                    this.player.targetX = e.touches[0].clientX;
+                    this.player.targetY = e.touches[0].clientY;
+                }, { passive: false });
+
+                this.initWorld();
+            }
+
+            resize() {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+                this.initWorld();
+            }
+
+            initWorld() {
+                this.seaweed = [];
+                const count = Math.ceil(canvas.width / 60);
+                for(let i=0; i<count; i++) {
+                    this.seaweed.push(new Seaweed(i * 60 + Math.random() * 30, 100 + Math.random() * 150, 'back'));
+                    if(Math.random() > 0.5) {
+                        this.seaweed.push(new Seaweed(i * 60 + Math.random() * 30, 150 + Math.random() * 200, 'front'));
+                    }
+                }
+
+                this.bgFish = [];
+                for(let i=0; i<8; i++) {
+                    this.bgFish.push(new BackgroundFish());
+                }
+
+                this.plankton = [];
+                for(let i=0; i<50; i++) {
+                    this.plankton.push(new Plankton());
+                }
+            }
+
+            spawnParticles(x, y, color) {
+                for(let i=0; i<8; i++) {
+                    this.particles.push(new Particle(x, y, color));
+                }
+            }
+
+            spawnText(x, y, text, color, size) {
+                this.texts.push(new FloatingText(x, y, text, color, size));
+            }
+
+            spawnEnemy() {
+                const side = Math.random() < 0.5 ? 'left' : 'right';
+                const y = Math.random() * (canvas.height - 50); 
+                const radius = Math.max(10, Math.random() * (this.player.radius * 2.5)); 
+                
+                let x;
+                let speedX = (Math.random() * 2 + 1);
+
+                if (side === 'left') {
+                    x = -radius * 2;
+                } else {
+                    x = canvas.width + radius * 2;
+                    speedX *= -1;
+                }
+
+                const enemy = new Fish(x, y, radius);
+                enemy.speedX = speedX;
+                this.enemies.push(enemy);
+            }
+
+            update(dt) {
+                this.player.update(dt);
+                
+                this.bgFish.forEach(f => f.update());
+                this.plankton.forEach(p => p.update());
+
+                // Shark
+                if (!this.shark.active && !this.shark.warning) {
+                    this.sharkTimer += dt;
+                    if (this.sharkTimer > this.nextSharkTime) {
+                        this.shark.startSequence();
+                        this.sharkTimer = 0;
+                        this.nextSharkTime = 15000 + Math.random() * 15000;
+                    }
+                }
+                this.shark.update(dt);
+
+                if (this.shark.active) {
+                    const dx = this.player.x - this.shark.x;
+                    const dy = this.player.y - this.shark.y;
+                    if (Math.abs(dx) < 180 && Math.abs(dy) < 50) {
+                        this.gameOver();
+                    }
+                }
+
+                for(let i=this.particles.length-1; i>=0; i--) {
+                    this.particles[i].update();
+                    if(this.particles[i].life <= 0) this.particles.splice(i, 1);
+                }
+
+                for(let i=this.texts.length-1; i>=0; i--) {
+                    this.texts[i].update();
+                    if(this.texts[i].life <= 0) this.texts.splice(i, 1);
+                }
+
+                this.spawnTimer += dt;
+                if (this.spawnTimer > 500) { // Faster spawning
+                    this.spawnEnemy();
+                    this.spawnTimer = 0;
+                }
+
+                for (let i = this.enemies.length - 1; i >= 0; i--) {
+                    const enemy = this.enemies[i];
+                    enemy.update(dt);
+
+                    if ((enemy.speedX > 0 && enemy.x > canvas.width + 100) ||
+                        (enemy.speedX < 0 && enemy.x < -100)) {
+                        this.enemies.splice(i, 1);
+                        continue;
+                    }
+
+                    const dx = this.player.x - enemy.x;
+                    const dy = this.player.y - enemy.y;
+                    const distance = Math.sqrt(dx * dx + dy * dy);
+
+                    if (distance < (this.player.radius + enemy.radius) * 0.75) { 
+                        if (this.player.radius > enemy.radius) {
+                            this.eat(i, enemy);
+                        } else {
+                            this.gameOver();
+                        }
+                    }
+                }
+            }
+
+            eat(index, enemy) {
+                playSound('eat');
+                this.spawnParticles(enemy.x, enemy.y, enemy.palettes.body);
+                this.enemies.splice(index, 1);
+                
+                const points = Math.floor(enemy.radius);
+                score += points;
+                document.getElementById('scoreDisplay').innerText = score;
+
+                this.growthProgress += points;
+                const percent = Math.min(100, (this.growthProgress / this.growthThreshold) * 100);
+                document.getElementById('growthBar').style.width = `${percent}%`;
+
+                if (this.growthProgress >= this.growthThreshold) {
+                    this.levelUp();
+                } else {
+                    this.player.radius += 0.5;
+                }
+            }
+
+            levelUp() {
+                playSound('levelUp');
+                this.player.radius += 5; 
+                this.growthProgress = 0;
+                this.growthThreshold *= 1.5; 
+                document.getElementById('growthBar').style.width = '0%';
+                
+                this.spawnText(this.player.x, this.player.y - 50, "GROWTH SPURT!", "#FFD700", 40);
+                for(let i=0; i<15; i++) {
+                    this.particles.push(new Particle(this.player.x, this.player.y, '#FFD700'));
+                }
+            }
+
+            gameOver() {
+                if (isGameOver) return;
+                playSound('die');
+                isGameOver = true;
+                isPaused = true;
+                document.getElementById('finalScore').innerText = score;
+                document.getElementById('game-over-screen').classList.remove('hidden');
+                document.getElementById('game-over-screen').classList.add('visible');
+            }
+
+            draw(timestamp) {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                
+                this.bgFish.forEach(f => f.draw(ctx));
+                this.plankton.forEach(p => p.draw(ctx));
+                
+                // Back Seaweed
+                this.seaweed.forEach(s => {
+                    if (s.layer === 'back') s.draw(ctx, timestamp);
+                });
+
+                this.enemies.forEach(enemy => enemy.draw(ctx));
+                this.player.draw(ctx);
+                this.shark.draw(ctx);
+                
+                // Front Seaweed
+                this.seaweed.forEach(s => {
+                    if (s.layer === 'front') s.draw(ctx, timestamp);
+                });
+
+                this.particles.forEach(p => p.draw(ctx));
+                this.texts.forEach(t => t.draw(ctx));
+            }
+        }
+
+        let game;
+
+        function gameLoop(timestamp) {
+            if (isPaused) return;
+
+            const dt = timestamp - lastTime;
+            lastTime = timestamp;
+
+            game.update(dt);
+            game.draw(timestamp);
+
+            animationId = requestAnimationFrame(gameLoop);
+        }
+
+        function startGame() {
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('start-screen').classList.remove('visible');
+            resetGameLogic();
+        }
+
+        function resetGame() {
+            document.getElementById('game-over-screen').classList.add('hidden');
+            document.getElementById('game-over-screen').classList.remove('visible');
+            resetGameLogic();
+        }
+
+        function resetGameLogic() {
+            game = new Game();
+            score = 0;
+            difficultyMultiplier = 1;
+            isGameOver = false;
+            isPaused = false;
+            document.getElementById('scoreDisplay').innerText = '0';
+            document.getElementById('growthBar').style.width = '0%';
+            lastTime = performance.now();
+            gameLoop(lastTime);
+        }
+
+        function createBubbles() {
+            const container = document.getElementById('bubble-container');
+            if (!container) return;
+            for(let i=0; i<20; i++) {
+                const b = document.createElement('div');
+                b.className = 'bubble';
+                b.style.left = `${Math.random() * 100}%`;
+                b.style.width = `${Math.random() * 20 + 10}px`;
+                b.style.height = b.style.width;
+                b.style.animationDuration = `${Math.random() * 5 + 5}s`;
+                b.style.animationDelay = `${Math.random() * 5}s`;
+                container.appendChild(b);
+            }
+        }
+        
+        window.addEventListener('DOMContentLoaded', () => {
+            createBubbles();
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        });
+
+    </script>
+</body>
+</html>
